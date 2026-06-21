@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AB's | Checkout</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+        /* Minimal extra styles for checkout layout */
+        .checkout-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem
+        }
+
+        @media(min-width:900px) {
+            .checkout-grid {
+                grid-template-columns: 1fr 360px
+            }
+        }
+
+        .summary .item {
+            display: flex;
+            gap: .75rem;
+            align-items: center;
+            margin-bottom: .75rem
+        }
+
+        .summary .item img {
+            width: 72px;
+            height: 72px;
+            object-fit: cover;
+            border-radius: 8px
+        }
+
+        .pay-form label {
+            display: block;
+            margin: .5rem 0 .25rem
+        }
+
+        .pay-form input {
+            width: 100%;
+            padding: .5rem;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            background: #0f141a;
+            color: #f5f5f5
+        }
+
+        .small-muted {
+            color: #8b949e;
+            font-size: .95rem
+        }
+
+        /* NEW: radio alignment fixes for payment method */
+        .pay-form .radio-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin: .25rem 0 .75rem;
+        }
+
+        .pay-form .radio {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .pay-form .radio input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            vertical-align: middle;
+            accent-color: #58a6ff;
+        }
+
+        /* make inline block label text baseline-aligned with radio */
+        .pay-form .radio span {
+            line-height: 1;
+            display: inline-block;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="logo">🍴 AB's Fast Food</div>
+        <nav class="nav">
+            <a href="index.html">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="cart.html">Cart</a>
+            <a href="login.html">Login</a>
+            <a href="signup.html" class="btn">Sign Up</a>
+        </nav>
+    </header>
+
+    <main class="container" style="padding:2rem 1rem;">
+        <h1 class="menu-title">Checkout</h1>
+
+        <div class="checkout-grid">
+            <section class="card summary">
+                <h2 style="margin-bottom:.75rem;">Order Summary</h2>
+                <div id="orderItems"></div>
+                <div id="orderTotal" style="margin-top:1rem;font-weight:700;"></div>
+                <p class="small-muted" style="margin-top:.5rem;">You can change quantities in the Cart page before
+                    proceeding.</p>
+            </section>
+
+            <aside class="card pay-form">
+                <h2 style="margin-bottom:.5rem;">Payment Details</h2>
+                <form id="checkoutForm" novalidate>
+
+                    <!-- name, address, phone -->
+                    <label for="payerName">Full name</label>
+                    <input id="payerName" type="text" placeholder="Full name" required />
+
+                    <label for="address">Address</label>
+                    <input id="address" type="text" placeholder="Street, city, postal code" required />
+
+                    <label for="phone">Phone number</label>
+                    <input id="phone" type="tel" inputmode="tel" placeholder="+923001234567" required />
+
+                    <!-- payment method -->
+                    <div style="margin:.6rem 0;">
+                        <label style="display:block;margin-bottom:.25rem;">Payment method</label>
+
+                        <!-- NEW: wrap labels in radio-group and use class "radio" -->
+                        <div class="radio-group">
+                            <label class="radio">
+                                <input type="radio" name="payMethod" value="cod" checked>
+                                <span>Cash on Delivery</span>
+                            </label>
+
+                            <label class="radio">
+                                <input type="radio" name="payMethod" value="card">
+                                <span>Card Pay</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- card inputs -->
+                    <label for="cardNumber">Card number</label>
+                    <input id="cardNumber" type="text" inputmode="numeric" placeholder="1234 5678 9012 3456"
+                        maxlength="19" />
+
+                    <div style="display:flex;gap:0.5rem;margin-top:.5rem;">
+                        <div style="flex:1;">
+                            <label for="expiry">Expiry (MM/YY)</label>
+                            <input id="expiry" type="text" placeholder="MM/YY" maxlength="5" />
+                        </div>
+                        <div style="width:120px;">
+                            <label for="cvv">CVV</label>
+                            <input id="cvv" type="password" inputmode="numeric" maxlength="4" placeholder="123" />
+                        </div>
+                    </div>
+
+                    <button id="payNow" class="btn btn-primary" type="submit" style="margin-top:1rem;width:100%;">Pay
+                        Now</button>
+                </form>
+                <div id="checkoutMsg" class="muted" style="margin-top:.75rem;"></div>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>© <span id="year"></span> AB's Fast Food</p>
+    </footer>
+
+    <script>
+        // helper to read cart
+        function getCart() { try { return JSON.parse(localStorage.getItem("cart")) || []; } catch { return []; } }
+        function setCart(c) { localStorage.setItem("cart", JSON.stringify(c)); }
+
+        function renderCheckout() {
+            const cart = getCart();
+            const container = document.getElementById("orderItems");
+            const totalDiv = document.getElementById("orderTotal");
+            if (!container || !totalDiv) return;
+            if (cart.length === 0) {
+                container.innerHTML = "<p>Your cart is empty.</p>";
+                totalDiv.textContent = "";
+                document.getElementById("checkoutForm").querySelectorAll("input,button").forEach(el => el.disabled = true);
+                return;
+            }
+            container.innerHTML = cart.map(i => `
+        <div class="item">
+          <img src="${i.img}" alt="${i.name}">
+          <div style="flex:1;">
+            <div style="font-weight:700;">${i.name}</div>
+            <div class="small-muted">${i.desc}</div>
+            <div class="small-muted">Qty: ${i.qty}  •  RS${i.price.toFixed(2)} each</div>
+          </div>
+          <div style="font-weight:700;">RS${(i.price * i.qty).toFixed(2)}</div>
+        </div>
+      `).join("");
+            const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+            totalDiv.textContent = `Total: RS${total.toFixed(2)}`;
+        }
+
+        // validation helpers
+        function cleanNumber(s) { return (s || '').replace(/\s+/g, ''); }
+        function validCardNumber(num) { const n = cleanNumber(num); return /^\d{13,19}$/.test(n); }
+        function validExpiry(exp) { return /^(0[1-9]|1[0-2])\/\d{2}$/.test(exp); }
+        function validCVV(c) { return /^\d{3,4}$/.test(c); }
+        function validPhone(p) { return /^\+?\d{7,15}$/.test((p || '').replace(/[\s\-()]/g, '')); }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // footer year
+            const y = document.getElementById("year");
+            if (y) y.textContent = new Date().getFullYear();
+
+            renderCheckout();
+
+            const form = document.getElementById("checkoutForm");
+            const msg = document.getElementById("checkoutMsg");
+            const payMethodRadios = Array.from(document.querySelectorAll('input[name="payMethod"]'));
+            const cardFields = [document.getElementById('cardNumber'), document.getElementById('expiry'), document.getElementById('cvv')];
+
+            function updateCardFields() {
+                const method = document.querySelector('input[name="payMethod"]:checked').value;
+                const disable = method === 'cod';
+                cardFields.forEach(f => { if (f) f.disabled = disable; f.style.opacity = disable ? '0.6' : '1'; });
+                document.getElementById('payNow').textContent = disable ? 'Place Order (COD)' : 'Pay Now';
+            }
+            payMethodRadios.forEach(r => r.addEventListener('change', updateCardFields));
+            updateCardFields();
+
+            form.addEventListener("submit", function (ev) {
+                ev.preventDefault();
+                msg.textContent = "";
+                const name = document.getElementById("payerName").value.trim();
+                const address = document.getElementById("address").value.trim();
+                const phone = document.getElementById("phone").value.trim();
+                const method = document.querySelector('input[name="payMethod"]:checked').value;
+
+                if (!name) { msg.textContent = "Please enter your name."; return; }
+                if (!address) { msg.textContent = "Please enter delivery address."; return; }
+                if (!validPhone(phone)) { msg.textContent = "Please enter a valid phone number."; return; }
+
+                if (method === 'cod') {
+                    msg.textContent = "Order placed (Cash on Delivery). Redirecting...";
+                    setTimeout(() => {
+                        localStorage.removeItem("cart");
+                        window.location.href = "index.html";
+                    }, 1000);
+                    return;
+                }
+
+                const card = document.getElementById("cardNumber").value.trim();
+                const expiry = document.getElementById("expiry").value.trim();
+                const cvv = document.getElementById("cvv").value.trim();
+
+                if (!validCardNumber(card)) { msg.textContent = "Invalid card number."; return; }
+                if (!validExpiry(expiry)) { msg.textContent = "Invalid expiry format (MM/YY)."; return; }
+                if (!validCVV(cvv)) { msg.textContent = "Invalid CVV."; return; }
+
+                msg.textContent = "Payment successful. Redirecting...";
+                setTimeout(() => {
+                    localStorage.removeItem("cart");
+                    window.location.href = "index.html";
+                }, 1200);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AB's | Sign Up</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <header class="site-header">
+    <div class="logo">🍴 AB's Fast Food</div>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a href="menu.html">Menu</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html">Login</a>
+      <a href="signup.html" class="btn active">Sign Up</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1 style="text-align: center;">Create Account</h1>
+    <form id="signupForm" class="form card" novalidate>
+      <label for="signupName">Full Name</label>
+      <input id="signupName" type="text" placeholder="Your Name" required />
+      <small class="error" data-error-for="signupName"></small>
+
+      <label for="signupEmail">Email</label>
+      <input id="signupEmail" type="email" placeholder="you@example.com" required />
+      <small class="error" data-error-for="signupEmail"></small>
+
+      <label for="signupPassword">Password</label>
+      <input id="signupPassword" type="password" placeholder="Min 6 characters" minlength="6" required />
+      <small class="error" data-error-for="signupPassword"></small>
+
+      <label for="signupConfirm">Confirm Password</label>
+      <input id="signupConfirm" type="password" placeholder="Repeat password" minlength="6" required />
+      <small class="error" data-error-for="signupConfirm"></small>
+
+      <button class="btn btn-primary" type="submit">Sign Up</button>
+      <p class="muted">Already have an account? <a href="login.html">Log in</a></p>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="year"></span> AB's Fast Food</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+
+</html>

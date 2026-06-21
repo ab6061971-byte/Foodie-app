@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AB's | Cart</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="logo">🍴 AB's Fast Food</div>
+        <nav class="nav">
+            <a href="index.html">Home</a>
+            <a href="menu.html">Menu</a>
+            <a href="cart.html" class="active">Cart</a>
+            <a href="login.html">Login</a>
+            <a href="signup.html" class="btn">Sign Up</a>
+        </nav>
+    </header>
+    <main class="container">
+        <h1 class="menu-title">Your Cart</h1>
+        <div id="cartPageBody"></div>
+        <div id="cartPageTotal" style="margin-top:1.5rem;font-size:1.2rem;font-weight:700;"></div>
+        <button id="payBtn" class="btn btn-primary" style="margin-top:2rem;">Pay to Proceed</button>
+    </main>
+    <footer class="site-footer">
+        <p>© <span id="year"></span> AB's Fast Food</p>
+    </footer>
+    <script src="app.js"></script>
+    <script>
+        // --- Cart page logic ---
+        function getCart() {
+            try {
+                return JSON.parse(localStorage.getItem("cart")) || [];
+            } catch { return []; }
+        }
+        function setCart(cart) {
+            localStorage.setItem("cart", JSON.stringify(cart));
+        }
+        function renderCartPage() {
+            const cart = getCart();
+            const body = document.getElementById("cartPageBody");
+            const totalDiv = document.getElementById("cartPageTotal");
+            if (!body || !totalDiv) return;
+            if (cart.length === 0) {
+                body.innerHTML = "<p>Your cart is empty.</p>";
+                totalDiv.textContent = "";
+                document.getElementById("payBtn").disabled = true;
+                return;
+            }
+            body.innerHTML = cart.map((i, idx) => `
+        <div class="card" style="margin-bottom:1rem;display:flex;align-items:center;gap:1rem;">
+          <img src="${i.img}" alt="${i.name}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;">
+          <div style="flex:1;">
+            <div><strong>${i.name}</strong></div>
+            <div class="muted">${i.desc}</div>
+            <div>
+              <label for="qty${idx}">Qty:</label>
+              <input type="number" min="1" max="99" id="qty${idx}" value="${i.qty}" style="width:60px;" data-idx="${idx}">
+            </div>
+          </div>
+          <div style="font-weight:700;">RS${(i.price * i.qty).toFixed(2)}</div>
+        </div>
+      `).join("");
+            const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+            totalDiv.textContent = `Total: RS${total.toFixed(2)}`;
+            document.getElementById("payBtn").disabled = false;
+            // Quantity change handler
+            cart.forEach((i, idx) => {
+                document.getElementById(`qty${idx}`).addEventListener("change", function (e) {
+                    let val = parseInt(e.target.value, 10);
+                    if (isNaN(val) || val < 1) val = 1;
+                    cart[idx].qty = val;
+                    setCart(cart);
+                    renderCartPage();
+                });
+            });
+        }
+        // Sync cart from app.js global CART if present
+        document.addEventListener("DOMContentLoaded", () => {
+            // Footer year
+            const y = document.getElementById("year");
+            if (y) y.textContent = new Date().getFullYear();
+            // If global CART exists, sync to localStorage
+            if (window.CART && Array.isArray(window.CART)) {
+                localStorage.setItem("cart", JSON.stringify(window.CART));
+            }
+            renderCartPage();
+            // Navigate to checkout page (cart is persisted in localStorage)
+            document.getElementById("payBtn").addEventListener("click", function () {
+                window.location.href = "checkout.html";
+            });
+        });
+    </script>
+</body>
+
+</html>
